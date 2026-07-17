@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Go Pro</title>
+<script src="liquid.browser.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+    background: radial-gradient(120% 90% at 50% 0%, #1e2340 0%, #0b0d1a 60%, #05060d 100%);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    padding: calc(env(safe-area-inset-top) + 12px) 24px calc(env(safe-area-inset-bottom) + 16px);
+    opacity: 0;
+    transition: opacity .25s ease;
+  }
+  body.ready { opacity: 1; }
+
+  .close {
+    align-self: flex-end;
+    width: 32px; height: 32px;
+    border: none; border-radius: 50%;
+    background: rgba(255,255,255,.12);
+    color: rgba(255,255,255,.7);
+    font-size: 16px; line-height: 32px;
+    cursor: pointer;
+  }
+
+  .hero { text-align: center; margin-top: 4vh; }
+  .hero .badge {
+    display: inline-block;
+    font-size: 12px; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #9db4ff;
+    background: rgba(120,150,255,.14);
+    border: 1px solid rgba(120,150,255,.35);
+    padding: 6px 14px; border-radius: 999px;
+  }
+  .hero h1 { font-size: 32px; font-weight: 800; margin-top: 16px; line-height: 1.15; }
+  .hero h1 em { font-style: normal; color: #8fa8ff; }
+  .hero p { margin-top: 10px; color: rgba(255,255,255,.65); font-size: 15px; }
+
+  .features { margin: 4vh auto 0; max-width: 320px; }
+  .features li {
+    list-style: none;
+    display: flex; align-items: center; gap: 12px;
+    font-size: 15px; padding: 7px 0; color: rgba(255,255,255,.9);
+  }
+  .features li::before {
+    content: "✓";
+    flex: 0 0 22px; height: 22px;
+    border-radius: 50%;
+    background: rgba(120,255,190,.15);
+    color: #6fe3a5;
+    font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+
+  .spacer { flex: 1; }
+
+  .plans { display: flex; flex-direction: column; gap: 10px; }
+  .plan {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 18px;
+    border-radius: 16px;
+    border: 1.5px solid rgba(255,255,255,.14);
+    background: rgba(255,255,255,.05);
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .plan.selected { border-color: #7c96ff; background: rgba(124,150,255,.12); }
+  .plan .name { font-weight: 700; font-size: 15px; }
+  .plan .sub { font-size: 12.5px; color: rgba(255,255,255,.55); margin-top: 3px; }
+  .plan .price { font-weight: 800; font-size: 17px; }
+  .plan .tag {
+    font-size: 10.5px; font-weight: 800; letter-spacing: .06em;
+    color: #05060d; background: #8fe3ab;
+    padding: 3px 8px; border-radius: 999px;
+    margin-left: 8px; text-transform: uppercase;
+  }
+
+  .cta {
+    margin-top: 14px;
+    width: 100%; padding: 17px;
+    border: none; border-radius: 16px;
+    font-size: 17px; font-weight: 800;
+    color: #0b0d1a;
+    background: linear-gradient(180deg, #a9bcff 0%, #7c96ff 100%);
+    cursor: pointer;
+  }
+  .cta:disabled { opacity: .55; }
+
+  .footnote { text-align: center; margin-top: 12px; font-size: 12px; color: rgba(255,255,255,.45); }
+  .links { text-align: center; margin-top: 10px; font-size: 12.5px; }
+  .links button {
+    background: none; border: none;
+    color: rgba(255,255,255,.55);
+    font-size: 12.5px;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 4px 8px;
+  }
+  #status { text-align: center; margin-top: 8px; font-size: 12.5px; color: #ff9d9d; min-height: 16px; }
+</style>
+</head>
+<body>
+  <button class="close" onclick="Paywall.dismiss()">✕</button>
+  <div id="app"></div>
+
+  <!-- Liquid template — edit this (or let AI generate a new one) without touching native code -->
+  <script type="text/template" id="template">
+    <div class="hero">
+      <span class="badge">Pro</span>
+      <h1>Unlock <em>everything</em>{% if user.firstName %}, {{ user.firstName }}{% endif %}</h1>
+      <p>Join thousands of members already using Pro.</p>
+    </div>
+
+    <ul class="features">
+      <li>Unlimited access to all features</li>
+      <li>Advanced analytics &amp; insights</li>
+      <li>Priority support</li>
+      <li>No ads, ever</li>
+    </ul>
+
+    <div class="spacer"></div>
+
+    <div class="plans">
+      {% if products.secondary %}
+      <div class="plan" data-product="{{ products.secondary.id }}" onclick="Paywall.select(this)">
+        <div>
+          <div class="name">{{ products.secondary.name | default: "Yearly" }}<span class="tag">Best value</span></div>
+          <div class="sub">{{ products.secondary.price }} / {{ products.secondary.period }}</div>
+        </div>
+        <div class="price">{{ products.secondary.price }}</div>
+      </div>
+      {% endif %}
+
+      {% if products.primary %}
+      <div class="plan selected" data-product="{{ products.primary.id }}" onclick="Paywall.select(this)">
+        <div>
+          <div class="name">{{ products.primary.name | default: "Monthly" }}</div>
+          <div class="sub">
+            {% if products.primary.hasTrial %}{{ products.primary.trialDays }}-day free trial, then {% endif %}{{ products.primary.price }} / {{ products.primary.period }}
+          </div>
+        </div>
+        <div class="price">{{ products.primary.price }}</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <button class="cta" id="cta" onclick="Paywall.purchase()">
+      {% if products.primary.hasTrial %}Start free trial{% else %}Continue{% endif %}
+    </button>
+
+    <div id="status"></div>
+    <div class="footnote">Cancel anytime in Settings. Payment charged to your Apple&nbsp;ID.</div>
+    <div class="links">
+      <button onclick="Paywall.restore()">Restore purchases</button>
+    </div>
+  </script>
+
+<script>
+(function () {
+  var context = null;
+
+  function post(message) {
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.paywall) {
+      window.webkit.messageHandlers.paywall.postMessage(message);
+    } else {
+      console.log("[paywall bridge]", JSON.stringify(message));
+    }
+  }
+
+  window.Paywall = {
+    selectedProductId: null,
+
+    select: function (el) {
+      document.querySelectorAll(".plan").forEach(function (p) { p.classList.remove("selected"); });
+      el.classList.add("selected");
+      this.selectedProductId = el.getAttribute("data-product");
+      post({ action: "track", event: "plan_selected", properties: { productId: this.selectedProductId } });
+    },
+
+    purchase: function () {
+      if (!this.selectedProductId) return;
+      post({ action: "purchase", productId: this.selectedProductId });
+    },
+
+    restore: function () { post({ action: "restore" }); },
+    dismiss: function () { post({ action: "dismiss" }); }
+  };
+
+  // Native → JS entry point
+  window.__paywall = {
+    receive: function (message) {
+      var payload = message.payload || {};
+      switch (message.type) {
+        case "context":
+          context = payload;
+          render(payload);
+          break;
+        case "purchasing":
+          setStatus("");
+          setBusy(true);
+          break;
+        case "purchaseResult":
+          setBusy(false);
+          if (!payload.success && !payload.cancelled) {
+            setStatus(payload.error || "Purchase failed. Please try again.");
+          }
+          break;
+        case "restoreResult":
+          setBusy(false);
+          if (!payload.success) setStatus("No purchases to restore.");
+          break;
+      }
+    }
+  };
+
+  function setBusy(busy) {
+    var cta = document.getElementById("cta");
+    if (cta) cta.disabled = busy;
+  }
+
+  function setStatus(text) {
+    var el = document.getElementById("status");
+    if (el) el.textContent = text;
+  }
+
+  function render(ctx) {
+    var source = document.getElementById("template").innerHTML;
+    var engine = new liquidjs.Liquid();
+    engine.parseAndRender(source, ctx).then(function (html) {
+      document.getElementById("app").innerHTML = html;
+      var selected = document.querySelector(".plan.selected");
+      if (selected) window.Paywall.selectedProductId = selected.getAttribute("data-product");
+      document.body.classList.add("ready");
+      post({ action: "track", event: "paywall_rendered", properties: { placement: ctx.placement } });
+    }).catch(function (err) {
+      document.getElementById("app").innerHTML =
+        "<p style='padding:40px 0;text-align:center;color:#ff9d9d'>Template error: " + err.message + "</p>";
+      document.body.classList.add("ready");
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    post({ action: "ready" });
+
+    // Browser preview (no native bridge): render with mock data after a beat.
+    setTimeout(function () {
+      if (!context && !(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.paywall)) {
+        render({
+          placement: "preview",
+          user: { firstName: "Rahil" },
+          device: { locale: "en_IN", country: "IN" },
+          products: {
+            primary: { id: "pro.monthly", name: "Monthly", price: "₹499.00", period: "1 month", hasTrial: true, trialDays: 7 },
+            secondary: { id: "pro.yearly", name: "Yearly", price: "₹3,999.00", period: "1 year", hasTrial: false }
+          }
+        });
+      }
+    }, 150);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# Build output & dependencies
+.build/
+DerivedData/
+*.xcodeproj/
+build/
+
+# Secrets
+*.p8
+.env
+
+# Noise
+.DS_Store
+*.log
